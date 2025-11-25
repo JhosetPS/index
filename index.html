@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#4F46E5">
+    <title>Clasificador de Capnogramas</title>
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%234F46E5' width='100' height='100'/><text y='75' font-size='70' fill='white'>📊</text></svg>">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            background: linear-gradient(135deg, #EFF6FF 0%, #E0E7FF 100%);
+            min-height: 100vh;
+            padding: 1rem;
+            padding-bottom: 2rem;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        h1 {
+            color: #312E81;
+            font-size: 1.75rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            color: #6B7280;
+            font-size: 0.95rem;
+        }
+
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+        }
+
+        .status.ready {
+            color: #059669;
+        }
+
+        .status.loading {
+            color: #D97706;
+        }
+
+        .main-card {
+            background: white;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            padding: 1.5rem;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 1.25rem;
+            border: none;
+            border-radius: 0.75rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            transition: all 0.3s;
+            margin-bottom: 0.75rem;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background: #4F46E5;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #4338CA;
+        }
+
+        .btn-success {
+            background: #059669;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #047857;
+        }
+
+        .btn-secondary {
+            background: #6B7280;
+            color: white;
+        }
+
+        .btn:disabled {
+            background: #D1D5DB;
+            cursor: not-allowed;
+        }
+
+        #video {
+            width: 100%;
+            max-height: 60vh;
+            border-radius: 0.75rem;
+            background: black;
+            margin-bottom: 1rem;
+        }
+
+        #preview {
+            width: 100%;
+            border-radius: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .video-controls {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .tips {
+            background: linear-gradient(135deg, #EFF6FF 0%, #E0E7FF 100%);
+            border: 1px solid #C7D2FE;
+            border-radius: 0.75rem;
+            padding: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .tips h3 {
+            color: #312E81;
+            font-size: 1.1rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .tips ul {
+            list-style: none;
+            font-size: 0.9rem;
+            color: #374151;
+        }
+
+        .tips li {
+            margin-bottom: 0.5rem;
+            padding-left: 1.5rem;
+            position: relative;
+        }
+
+        .tips li:before {
+            content: "•";
+            color: #4F46E5;
+            font-weight: bold;
+            position: absolute;
+            left: 0;
+        }
+
+        .result-card {
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            margin-bottom: 1rem;
+            border: 2px solid;
+        }
+
+        .result-card.normal {
+            background: #ECFDF5;
+            border-color: #A7F3D0;
+        }
+
+        .result-card.hipo {
+            background: #EFF6FF;
+            border-color: #BFDBFE;
+        }
+
+        .result-card.hiper {
+            background: #FEF2F2;
+            border-color: #FECACA;
+        }
+
+        .result-title {
+            font-size: 1.75rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+        }
+
+        .result-title.normal { color: #059669; }
+        .result-title.hipo { color: #3B82F6; }
+        .result-title.hiper { color: #DC2626; }
+
+        .confidence-bar {
+            background: #E5E7EB;
+            height: 1rem;
+            border-radius: 0.5rem;
+            overflow: hidden;
+            margin-top: 0.5rem;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            transition: width 1s ease-out;
+        }
+
+        .confidence-fill.normal { background: #059669; }
+        .confidence-fill.hipo { background: #3B82F6; }
+        .confidence-fill.hiper { background: #DC2626; }
+
+        .interpretation {
+            background: white;
+            border: 2px solid #E5E7EB;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        .warning {
+            background: #FEF3C7;
+            border: 1px solid #FCD34D;
+            border-radius: 0.5rem;
+            padding: 0.75rem;
+            margin-top: 1rem;
+            font-size: 0.85rem;
+            color: #92400E;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 3rem 0;
+        }
+
+        .spinner {
+            border: 4px solid #E5E7EB;
+            border-top: 4px solid #4F46E5;
+            border-radius: 50%;
+            width: 3rem;
+            height: 3rem;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .footer {
+            text-align: center;
+            color: #6B7280;
+            font-size: 0.85rem;
+            margin-top: 1.5rem;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            background: #EF4444;
+            color: white;
+            border: none;
+            width: 2.5rem;
+            height: 2.5rem;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .preview-container {
+            position: relative;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>📊 Clasificador de Capnogramas</h1>
+            <p class="subtitle">Sistema CNN para análisis automático</p>
+            <div id="status" class="status loading">
+                <span>⏳</span>
+                <span>Cargando sistema...</span>
+            </div>
+        </div>
+
+        <!-- Main Card -->
+        <div class="main-card">
+            <!-- Initial View -->
+            <div id="initialView">
+                <button id="cameraBtn" class="btn btn-primary" disabled>
+                    📷 Usar Cámara
+                </button>
+                <button id="galleryBtn" class="btn btn-success" disabled>
+                    🖼️ Subir de Galería
+                </button>
+                <input type="file" id="fileInput" accept="image/*" capture="environment">
+
+                <div class="tips">
+                    <h3>💡 Consejos:</h3>
+                    <ul>
+                        <li>Buena iluminación sin reflejos</li>
+                        <li>Centra la curva completa en el encuadre</li>
+                        <li>Mantén el teléfono estable al capturar</li>
+                        <li>Imagen nítida y enfocada</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Camera View -->
+            <div id="cameraView" class="hidden">
+                <video id="video" autoplay playsinline muted></video>
+                <canvas id="canvas" class="hidden"></canvas>
+                <div class="video-controls">
+                    <button id="captureBtn" class="btn btn-primary" style="flex: 1;">
+                        📸 Capturar
+                    </button>
+                    <button id="cancelBtn" class="btn btn-secondary" style="width: auto; padding: 1.25rem 1.5rem;">
+                        ✕
+                    </button>
+                </div>
+            </div>
+
+            <!-- Result View -->
+            <div id="resultView" class="hidden">
+                <div class="preview-container">
+                    <img id="preview" alt="Capnograma capturado">
+                    <button id="closeBtn" class="close-btn">✕</button>
+                </div>
+
+                <!-- Loading -->
+                <div id="loadingDiv" class="loading">
+                    <div class="spinner"></div>
+                    <p><strong>Analizando capnograma...</strong></p>
+                    <p style="font-size: 0.9rem; color: #6B7280; margin-top: 0.5rem;">
+                        Procesando con CNN MobileNet V2
+                    </p>
+                </div>
+
+                <!-- Result -->
+                <div id="resultDiv" class="hidden"></div>
+
+                <button id="analyzeAnotherBtn" class="btn btn-primary hidden">
+                    🔄 Analizar Otro Capnograma
+                </button>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p><strong>Red Neuronal Convolucional</strong></p>
+            <p>Arquitectura: MobileNet V2</p>
+            <p style="font-size: 0.75rem; margin-top: 0.5rem; color: #9CA3AF;">
+                Sistema de apoyo clínico • No sustituye evaluación médica
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // Configuración de la API
+        const API_URL = 'https://tu-api-aqui.com/classify'; // CAMBIAR POR TU URL
+
+        // Estado de la aplicación
+        let stream = null;
+        let capturedImage = null;
+
+        // Elementos del DOM
+        const statusDiv = document.getElementById('status');
+        const cameraBtn = document.getElementById('cameraBtn');
+        const galleryBtn = document.getElementById('galleryBtn');
+        const fileInput = document.getElementById('fileInput');
+        const initialView = document.getElementById('initialView');
+        const cameraView = document.getElementById('cameraView');
+        const resultView = document.getElementById('resultView');
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const captureBtn = document.getElementById('captureBtn');
+        const cancelBtn = document.getElementById('cancelBtn');
+        const preview = document.getElementById('preview');
+        const closeBtn = document.getElementById('closeBtn');
+        const loadingDiv = document.getElementById('loadingDiv');
+        const resultDiv = document.getElementById('resultDiv');
+        const analyzeAnotherBtn = document.getElementById('analyzeAnotherBtn');
+
+        // Inicialización
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                statusDiv.innerHTML = '<span>✅</span><span>Sistema listo</span>';
+                statusDiv.classList.remove('loading');
+                statusDiv.classList.add('ready');
+                cameraBtn.disabled = false;
+                galleryBtn.disabled = false;
+            }, 1000);
+        });
+
+        // Iniciar cámara
+        cameraBtn.addEventListener('click', async () => {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }
+                });
+                video.srcObject = stream;
+                initialView.classList.add('hidden');
+                cameraView.classList.remove('hidden');
+            } catch (err) {
+                alert('Error al acceder a la cámara. Asegúrate de dar permisos en Ajustes > Safari > Cámara');
+            }
+        });
+
+        // Cancelar cámara
+        cancelBtn.addEventListener('click', () => {
+            stopCamera();
+            cameraView.classList.add('hidden');
+            initialView.classList.remove('hidden');
+        });
+
+        // Capturar foto
+        captureBtn.addEventListener('click', () => {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0);
+            capturedImage = canvas.toDataURL('image/jpeg', 0.95);
+            preview.src = capturedImage;
+            stopCamera();
+            showResultView();
+            classifyImage(capturedImage);
+        });
+
+        // Subir desde galería
+        galleryBtn.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    capturedImage = event.target.result;
+                    preview.src = capturedImage;
+                    showResultView();
+                    classifyImage(capturedImage);
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Cerrar resultado
+        closeBtn.addEventListener('click', reset);
+        analyzeAnotherBtn.addEventListener('click', reset);
+
+        // Funciones auxiliares
+        function stopCamera() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                video.srcObject = null;
+                stream = null;
+            }
+        }
+
+        function showResultView() {
+            initialView.classList.add('hidden');
+            cameraView.classList.add('hidden');
+            resultView.classList.remove('hidden');
+            loadingDiv.classList.remove('hidden');
+            resultDiv.classList.add('hidden');
+            analyzeAnotherBtn.classList.add('hidden');
+        }
+
+        function reset() {
+            stopCamera();
+            capturedImage = null;
+            resultView.classList.add('hidden');
+            initialView.classList.remove('hidden');
+            fileInput.value = '';
+        }
+
+        async function classifyImage(imageData) {
+            try {
+                // OPCIÓN 1: Usar API real (descomentar cuando tengas la API)
+                /*
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ image: imageData.split(',')[1] })
+                });
+
+                if (!response.ok) throw new Error('Error en la clasificación');
+                
+                const result = await response.json();
+                showResult(result.class, result.confidence);
+                */
+
+                // OPCIÓN 2: Simulación (para testing)
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                
+                const predictions = [
+                    { label: 'Hipoventilación (Hipercapnia)', confidence: Math.random() },
+                    { label: 'Ventilación Normal', confidence: Math.random() },
+                    { label: 'Hiperventilación (Hipocapnia)', confidence: Math.random() }
+                ];
+                
+                const best = predictions.sort((a, b) => b.confidence - a.confidence)[0];
+                showResult(best.label, best.confidence);
+
+            } catch (err) {
+                alert('Error al clasificar: ' + err.message);
+                reset();
+            }
+        }
+
+        function showResult(label, confidence) {
+            loadingDiv.classList.add('hidden');
+            resultDiv.classList.remove('hidden');
+            analyzeAnotherBtn.classList.remove('hidden');
+
+            const type = label.includes('Normal') ? 'normal' : 
+                        label.includes('Hipo') ? 'hipo' : 'hiper';
+
+            const interpretation = label.includes('Normal') 
+                ? 'El patrón capnográfico indica ventilación normal con niveles adecuados de CO₂.'
+                : label.includes('Hipo')
+                ? 'Patrón compatible con hipoventilación. Sugiere retención de CO₂ (hipercapnia).'
+                : 'Patrón compatible con hiperventilación. Sugiere eliminación excesiva de CO₂ (hipocapnia).';
+
+            resultDiv.innerHTML = `
+                <div class="result-card ${type}">
+                    <h3 style="color: #1F2937; font-size: 1.2rem; margin-bottom: 1rem;">
+                        📊 Resultado del Análisis
+                    </h3>
+                    <div class="result-title ${type}">${label}</div>
+                    
+                    <div style="margin-bottom: 1.25rem;">
+                        <div style="display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 0.5rem;">
+                            <span style="font-weight: 500; color: #374151;">Confianza del modelo:</span>
+                            <span style="font-weight: bold; font-size: 1.1rem;">${(confidence * 100).toFixed(1)}%</span>
+                        </div>
+                        <div class="confidence-bar">
+                            <div class="confidence-fill ${type}" style="width: ${confidence * 100}%"></div>
+                        </div>
+                    </div>
+
+                    <div class="interpretation">
+                        <strong>Interpretación clínica:</strong><br>
+                        ${interpretation}
+                    </div>
+
+                    <div class="warning">
+                        ⚠️ <strong>Nota:</strong> Esta es una herramienta de apoyo diagnóstico. 
+                        Siempre debe ser interpretada por personal médico calificado.
+                    </div>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
